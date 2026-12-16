@@ -1,5 +1,6 @@
-## Resonix 1.0.1
+## Resonix 1.0.2
 
+- Arreglado: la separación de voz se quedaba en «Guardando…» al final.
 - El estado del ecualizador ahora muestra el estilo correcto al cambiarlo.
 
 ## Resonix 1.0

@@ -159,6 +159,7 @@ object Audio {
         private val codec: MediaCodec
         private var pista = -1
         private var framesEscritos = 0L
+        private var finRecibido = false
         private val info = MediaCodec.BufferInfo()
 
         init {
@@ -193,7 +194,7 @@ object Audio {
 
         fun terminar() {
             var listo = false
-            while (!listo) {
+            while (!listo && !finRecibido) {
                 val i = codec.dequeueInputBuffer(10_000)
                 if (i >= 0) {
                     codec.queueInputBuffer(i, 0, 0, framesEscritos * 1_000_000L / frecuencia, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
@@ -208,7 +209,8 @@ object Audio {
         }
 
         private fun drenar(hastaElFinal: Boolean) {
-            while (true) {
+            var esperas = 0
+            while (!finRecibido) {
                 val o = codec.dequeueOutputBuffer(info, if (hastaElFinal) 10_000 else 0)
                 when {
                     o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
@@ -222,9 +224,13 @@ object Audio {
                             muxer.writeSampleData(pista, buf, info)
                         }
                         codec.releaseOutputBuffer(o, false)
-                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+                        // El final puede llegar aquí mismo; si no se recuerda, terminar() lo esperaría para siempre
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) { finRecibido = true; return }
                     }
-                    o == MediaCodec.INFO_TRY_AGAIN_LATER -> if (!hastaElFinal) return
+                    o == MediaCodec.INFO_TRY_AGAIN_LATER -> {
+                        if (!hastaElFinal) return
+                        if (++esperas > 500) return   // ~5 s sin respuesta: no colgarse
+                    }
                 }
             }
         }

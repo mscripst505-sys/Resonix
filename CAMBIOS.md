@@ -1,5 +1,8 @@
 # Historial de cambios
 
+## 1.0.2
+- Arreglado: la separación se quedaba en «Guardando…».
+
 ## 1.0.1
 - El estado del ecualizador muestra el estilo elegido; prueba automática de separación en el teléfono virtual.
 
