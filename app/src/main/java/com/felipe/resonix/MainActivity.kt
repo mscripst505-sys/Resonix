@@ -73,7 +73,11 @@ class MainActivity : AppCompatActivity() {
         secKaraoke = findViewById(R.id.secKaraoke)
         nav = findViewById(R.id.navegacion)
 
-        findViewById<MaterialToolbar>(R.id.barra).setOnMenuItemClickListener {
+        val barra = findViewById<MaterialToolbar>(R.id.barra)
+        barra.overflowIcon = ContextCompat.getDrawable(this, R.drawable.ic_mas)?.mutate()?.apply {
+            setTint(com.google.android.material.color.MaterialColors.getColor(barra, com.google.android.material.R.attr.colorOnPrimary))
+        }
+        barra.setOnMenuItemClickListener {
             when (it.itemId) {
                 R.id.m_actualizar -> avisoVersion.revisar(manual = true)
                 R.id.m_acerca -> acercaDe()

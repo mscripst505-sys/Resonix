@@ -11,7 +11,6 @@
         android:layout_height="wrap_content"
         android:background="?attr/colorPrimary"
         app:menu="@menu/principal"
-        app:overflowIcon="@drawable/ic_mas"
         app:title="@string/app_name"
         app:titleTextColor="?attr/colorOnPrimary" />
 
