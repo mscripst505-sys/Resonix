@@ -1,3 +1,7 @@
+## Resonix 1.0.1
+
+- El estado del ecualizador ahora muestra el estilo correcto al cambiarlo.
+
 ## Resonix 1.0
 
 ¡Primera versión! 🎧

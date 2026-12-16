@@ -3,10 +3,14 @@
 P=com.felipe.resonix
 D=/sdcard/Android/data/$P/files/prueba
 adb install -r -g app/build/outputs/apk/release/*.apk
-adb shell am start -W -n $P/.MainActivity >/dev/null
-sleep 6
-adb shell mkdir -p $D
-adb push .github/prueba/mezcla.wav .github/prueba/ref_voz.wav .github/prueba/ref_musica.wav $D/ >/dev/null && echo "Archivos de prueba copiados"
+adb logcat -c
+# La app crea los archivos vacíos (así son suyos) y luego se les escribe el contenido encima
+adb shell am start -W -n $P/.MainActivity --ez preparar_prueba true >/dev/null
+for i in $(seq 1 20); do sleep 1; adb logcat -d -s Resonix:* | grep -q PREPARADO && break; done
+for f in mezcla.wav ref_voz.wav ref_musica.wav; do
+  adb exec-in "cat > $D/$f" < .github/prueba/$f
+done
+adb shell ls -l $D
 adb shell am force-stop $P
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity --ez autoprueba true >/dev/null

@@ -98,6 +98,7 @@ class MainActivity : AppCompatActivity() {
         if (Ecualizador.activo(this) && !EcualizadorService.corriendo) EcualizadorService.encender(this)
 
         manejarIntent(intent, inicio = true)
+        if (intent.getBooleanExtra("preparar_prueba", false)) Autoprueba.preparar(this)
         if (intent.getBooleanExtra("autoprueba", false)) Autoprueba.correr(this)
     }
 
@@ -264,6 +265,7 @@ class MainActivity : AppCompatActivity() {
             c.isChecked = c.tag == actual
             if (c.tag == "personal") c.visibility = if (actual == "personal") View.VISIBLE else View.GONE
         }
+        pintarEstadoEq()
     }
 
     private fun pintarEstadoEq() {

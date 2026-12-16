@@ -30,6 +30,21 @@ object Autoprueba {
         }.start()
     }
 
+    /**
+     * Crea vacíos los archivos de prueba en la carpeta de la app, para que la prueba
+     * pueda escribirles encima desde fuera (Android no deja a la app leer archivos que creó otro).
+     */
+    fun preparar(ctx: Context) {
+        val dir = File(ctx.getExternalFilesDir(null), "prueba").apply { mkdirs() }
+        dir.setReadable(true, false); dir.setWritable(true, false); dir.setExecutable(true, false)
+        for (n in listOf("mezcla.wav", "ref_voz.wav", "ref_musica.wav")) {
+            val f = File(dir, n)
+            f.delete(); f.createNewFile()
+            f.setReadable(true, false); f.setWritable(true, false)
+        }
+        Log.i(TAG, "PREPARADO ${dir.absolutePath}")
+    }
+
     private fun probarEcualizador(ctx: Context) {
         val mp = MediaPlayer()
         try {
@@ -52,7 +67,7 @@ object Autoprueba {
         val dir = File(ctx.getExternalFilesDir(null), "prueba").apply { mkdirs() }
         val mezcla = File(dir, "mezcla.wav")
         Log.i(TAG, "Buscando la mezcla de prueba en ${mezcla.absolutePath}")
-        if (!mezcla.exists()) { Log.i(TAG, "SIN_MEZCLA"); return }
+        if (!mezcla.exists() || mezcla.length() < 1000) { Log.i(TAG, "SIN_MEZCLA (existe=${mezcla.exists()}, bytes=${mezcla.length()})"); return }
 
         val t0 = System.currentTimeMillis()
         var pcm = Audio.decodificar(ctx, Uri.fromFile(mezcla))
