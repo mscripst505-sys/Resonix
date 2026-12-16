@@ -1,0 +1,4 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/m_actualizar" android:title="Buscar actualización" />
+    <item android:id="@+id/m_acerca" android:title="Acerca de Resonix" />
+</menu>

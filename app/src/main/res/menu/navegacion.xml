@@ -1,0 +1,4 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_eq" android:icon="@drawable/ic_eq" android:title="Ecualizador" />
+    <item android:id="@+id/nav_karaoke" android:icon="@drawable/ic_karaoke" android:title="Karaoke" />
+</menu>

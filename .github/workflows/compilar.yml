@@ -1,0 +1,82 @@
+name: Compilar APK
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer la versión
+        id: version
+        run: echo "nombre=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+      - name: Preparar llave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > app/resonix.jks
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Pruebas automáticas
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle :app:testReleaseUnitTest --no-daemon
+      - name: Compilar
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Preparar APK
+        run: |
+          mkdir salida
+          cp app/build/outputs/apk/release/*.apk salida/Resonix.apk
+      - name: Huellas de verificación (SHA-256 y firma)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          cd salida
+          sha256sum Resonix.apk > SHA256SUMS.txt
+          cd ..
+          FIRMA=$(keytool -list -v -keystore app/resonix.jks -storepass "$KEYSTORE_PASSWORD" -alias resonix | grep -m1 "SHA256:" | sed 's/.*SHA256: *//')
+          cp NOTAS.md NOTAS_FINAL.md
+          {
+            echo ""
+            echo "<!-- verificacion -->"
+            echo ""
+            echo "### Verificación · Verification"
+            echo ""
+            echo "| Archivo · File | Tamaño · Size | SHA-256 |"
+            echo "|---|---|---|"
+            for f in salida/Resonix.apk; do
+              n=$(basename "$f")
+              mb=$(awk "BEGIN{printf \"%.1f MB\", $(stat -c%s "$f")/1048576}")
+              h=$(sha256sum "$f" | cut -d' ' -f1)
+              echo "| $n | $mb | \`$h\` |"
+            done
+            echo ""
+            echo "Huella del certificado de firma · Signing certificate (SHA-256):"
+            echo ""
+            echo "\`$FIRMA\`"
+            echo ""
+            echo "Publicado el · Published on $(date -u +%Y-%m-%d)"
+          } >> NOTAS_FINAL.md
+
+      - name: Publicar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.nombre }}
+          name: Resonix ${{ steps.version.outputs.nombre }}
+          body_path: NOTAS_FINAL.md
+          files: |
+            salida/*.apk
+            salida/SHA256SUMS.txt

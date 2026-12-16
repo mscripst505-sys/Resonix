@@ -1,0 +1,21 @@
+#!/bin/bash
+# Prueba de punta a punta en el teléfono virtual: ecualizador + separación de una mezcla de prueba
+P=com.felipe.resonix
+D=/sdcard/Android/data/$P/files/prueba
+adb install -r -g app/build/outputs/apk/release/*.apk
+adb shell am start -W -n $P/.MainActivity >/dev/null
+sleep 6
+adb shell mkdir -p $D
+adb push .github/prueba/mezcla.wav .github/prueba/ref_voz.wav .github/prueba/ref_musica.wav $D/ >/dev/null && echo "Archivos de prueba copiados"
+adb shell am force-stop $P
+adb logcat -c
+adb shell am start -W -n $P/.MainActivity --ez autoprueba true >/dev/null
+for i in $(seq 1 90); do
+  sleep 2
+  if adb logcat -d -s Resonix:* | grep -q "AUTOPRUEBA_OK\|AUTOPRUEBA_ERROR\|SIN_MEZCLA"; then break; fi
+done
+echo "=========== RESONIX ==========="
+adb logcat -d -s Resonix:* | cut -c 1-300
+bash .github/capturas.sh
+echo "=========== RESONIX (final) ==========="
+adb logcat -d -s Resonix:* | grep -i "separaci\|error" | cut -c 1-300
