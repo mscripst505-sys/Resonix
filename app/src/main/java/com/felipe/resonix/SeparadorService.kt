@@ -137,6 +137,7 @@ class SeparadorService : Service() {
             avisarFin(titulo, null)
         } catch (e: Separador.Cancelado) {
             try { codificadores.forEach { it.terminar() } } catch (_: Exception) { }
+            Log.i("Resonix", "Separación cancelada")
             estado.value = EstadoSeparacion(false, titulo, 0.0, "Cancelado")
         } catch (e: Audio.Demasiado) {
             estado.value = EstadoSeparacion(false, titulo, 0.0, "", error = "La canción dura más de 20 minutos.")

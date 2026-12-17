@@ -5,6 +5,7 @@ D=/sdcard/Android/data/$P/files/prueba
 adb install -r -g app/build/outputs/apk/release/*.apk
 # Una canción en Música, para probar la lista de música del teléfono
 adb push .github/prueba/mezcla.wav "/sdcard/Music/Prueba Resonix.wav" >/dev/null
+adb push .github/prueba/larga.m4a "/sdcard/Music/Prueba larga.m4a" >/dev/null
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
 adb logcat -c
 # La app crea los archivos vacíos (así son suyos) y luego se les escribe el contenido encima

@@ -31,5 +31,11 @@ tocar 'content-desc="Detener"'
 tocar 'text="Elegir canción"' && sleep 2 && foto 7_tu_musica
 tocar 'text="Prueba Resonix"' && foto 8_elegida
 tocar 'text="Separar voz y pista"'; sleep 1; foto 9_separando
-tocar 'text="Cancelar"'; sleep 3; foto 10_cancelado
+# Canción de 3 minutos: cancelar mientras la lee, y otra vez cuando ya está separando
+tocar 'text="Elegir canción"' && tocar 'text="Prueba larga"'
+tocar 'text="Separar voz y pista"'; foto 10_leyendo
+tocar 'text="Cancelar"'; sleep 3; foto 11_cancelado_leyendo
+tocar 'text="Separar voz y pista"'; sleep 12; foto 12_separando_larga
+tocar 'text="Cancelar"'; sleep 4; foto 13_cancelado_separando
+adb logcat -d -s Resonix:* | grep -c "Separación lista" | sed 's/^/SEPARACIONES_TERMINADAS=/' 
 exit 0
