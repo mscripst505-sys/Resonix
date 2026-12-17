@@ -55,8 +55,16 @@ class MainActivity : AppCompatActivity() {
     // Karaoke
     private var elegida: Uri? = null
     private val elegir = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) usarCancion(uri)
+        if (uri != null) { hoja?.dismiss(); usarCancion(uri) }
     }
+    // Permiso de "Música y audio": Android muestra su ventana para aceptarlo
+    private val pedirPermiso = registerForActivityResult(ActivityResultContracts.RequestPermission()) { si ->
+        if (!si && !shouldShowRequestPermissionRationale(MusicaTelefono.permiso)) {
+            getSharedPreferences("resonix", MODE_PRIVATE).edit().putBoolean("permisoNegado", true).apply()
+        }
+        abrirMusica(pedirSiFalta = false)
+    }
+    private var hoja: com.google.android.material.bottomsheet.BottomSheetDialog? = null
 
     // Reproductor
     private var reproductor: MediaPlayer? = null
@@ -285,10 +293,11 @@ class MainActivity : AppCompatActivity() {
     // ================= Karaoke =================
 
     private fun prepararKaraoke() {
-        secKaraoke.findViewById<View>(R.id.btnElegir).setOnClickListener {
-            try { elegir.launch(arrayOf("audio/*")) } catch (e: Exception) {
-                Toast.makeText(this, "No encontré un explorador de archivos", Toast.LENGTH_LONG).show()
-            }
+        secKaraoke.findViewById<View>(R.id.btnElegir).setOnClickListener { abrirMusica(pedirSiFalta = true) }
+        secKaraoke.findViewById<View>(R.id.btnQuitarElegida).setOnClickListener {
+            elegida = null
+            secKaraoke.findViewById<View>(R.id.filaElegida).visibility = View.GONE
+            secKaraoke.findViewById<View>(R.id.btnSeparar).isEnabled = false
         }
         secKaraoke.findViewById<View>(R.id.btnSeparar).setOnClickListener {
             val u = elegida ?: return@setOnClickListener
@@ -320,11 +329,98 @@ class MainActivity : AppCompatActivity() {
         elegida = uri
         val t = SeparadorService.titulo(this, uri)
         val d = Audio.duracion(this, uri)
-        secKaraoke.findViewById<TextView>(R.id.cancionElegida).apply {
-            visibility = View.VISIBLE
-            text = "🎵 $t" + if (d > 0) " · ${DateUtils.formatElapsedTime(d.toLong())}" else ""
-        }
+        secKaraoke.findViewById<View>(R.id.filaElegida).visibility = View.VISIBLE
+        secKaraoke.findViewById<TextView>(R.id.cancionElegida).text =
+            "🎵 $t" + if (d > 0) " · ${DateUtils.formatElapsedTime(d.toLong())}" else ""
         secKaraoke.findViewById<View>(R.id.btnSeparar).isEnabled = !SeparadorService.estado.value.trabajando
+    }
+
+    private fun buscarEnCarpetas() {
+        try { elegir.launch(arrayOf("audio/*")) } catch (e: Exception) {
+            Toast.makeText(this, "No encontré un explorador de archivos", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Lista de la música del teléfono, con buscador. Si falta el permiso, lo pide. */
+    private fun abrirMusica(pedirSiFalta: Boolean) {
+        val prefs = getSharedPreferences("resonix", MODE_PRIVATE)
+        val tiene = MusicaTelefono.tienePermiso(this)
+        if (!tiene && pedirSiFalta && !prefs.getBoolean("permisoNegado", false)) {
+            pedirPermiso.launch(MusicaTelefono.permiso)
+            return
+        }
+        if (tiene) prefs.edit().remove("permisoNegado").apply()
+
+        val v = layoutInflater.inflate(R.layout.hoja_musica, null)
+        val lista = v.findViewById<android.widget.ListView>(R.id.listaCanciones)
+        val vacio = v.findViewById<TextView>(R.id.sinCanciones)
+        val caja = v.findViewById<View>(R.id.cajaBuscar)
+        v.findViewById<View>(R.id.btnCarpetas).setOnClickListener { buscarEnCarpetas() }
+
+        val d = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        d.setContentView(v)
+        d.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        d.behavior.skipCollapsed = true
+        d.setOnDismissListener { if (hoja === d) hoja = null }
+        hoja?.dismiss(); hoja = d
+
+        if (!tiene) {
+            caja.visibility = View.GONE; lista.visibility = View.GONE
+            v.findViewById<View>(R.id.panelPermiso).visibility = View.VISIBLE
+            val negado = prefs.getBoolean("permisoNegado", false)
+            v.findViewById<TextView>(R.id.textoPermiso).text =
+                if (negado) "Para ver tus canciones aquí, activa el permiso de «Música y audio» en los ajustes de Resonix.\n\nTambién puedes buscar la canción en tus carpetas."
+                else "Resonix necesita permiso para ver la música guardada en tu teléfono. Tus canciones no salen de tu teléfono."
+            v.findViewById<MaterialButton>(R.id.btnPermiso).apply {
+                text = if (negado) "Abrir ajustes" else "Permitir acceso a mi música"
+                setOnClickListener {
+                    d.dismiss()
+                    if (negado) {
+                        try {
+                            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                        } catch (_: Exception) { }
+                    } else pedirPermiso.launch(MusicaTelefono.permiso)
+                }
+            }
+            d.show()
+            return
+        }
+
+        val todas = MusicaTelefono.listar(this)
+        var visibles = todas
+        val adaptador = object : android.widget.BaseAdapter() {
+            override fun getCount() = visibles.size
+            override fun getItem(p: Int) = visibles[p]
+            override fun getItemId(p: Int) = p.toLong()
+            override fun getView(p: Int, conv: View?, padre: android.view.ViewGroup): View {
+                val f = conv ?: layoutInflater.inflate(R.layout.item_cancion, padre, false)
+                val c = visibles[p]
+                f.findViewById<TextView>(R.id.canTitulo).text = c.titulo
+                f.findViewById<TextView>(R.id.canDatos).text =
+                    listOf(c.artista, DateUtils.formatElapsedTime(c.ms / 1000)).filter { it.isNotBlank() }.joinToString(" · ")
+                return f
+            }
+        }
+        lista.adapter = adaptador
+        lista.setOnItemClickListener { _, _, p, _ -> d.dismiss(); usarCancion(visibles[p].uri) }
+        fun pintarVacio(buscando: Boolean) {
+            vacio.visibility = if (visibles.isEmpty()) View.VISIBLE else View.GONE
+            vacio.text = if (buscando) "No encontré esa canción.\nPrueba con otra palabra o búscala en tus carpetas."
+                else "No encontré música en tu teléfono.\nSi tienes canciones en otra carpeta, búscalas con el botón de abajo."
+        }
+        pintarVacio(false)
+        if (todas.isEmpty()) { caja.visibility = View.GONE; lista.visibility = View.GONE }
+        v.findViewById<android.widget.EditText>(R.id.buscar).addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: android.text.Editable?) {
+                val q = Cancion.normal(e?.toString()?.trim() ?: "")
+                visibles = if (q.isEmpty()) todas else todas.filter { it.clave.contains(q) }
+                adaptador.notifyDataSetChanged()
+                pintarVacio(q.isNotEmpty())
+            }
+        })
+        d.show()
     }
 
     private var ultimoError: String? = null

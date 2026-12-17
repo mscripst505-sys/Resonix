@@ -1,5 +1,8 @@
 # Historial de cambios
 
+## 1.1
+- Lista de la música del teléfono (permiso de música y audio) con buscador; cancelar en cualquier etapa; quitar la canción elegida.
+
 ## 1.0.2
 - Arreglado: la separación se quedaba en «Guardando…».
 

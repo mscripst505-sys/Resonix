@@ -1,3 +1,9 @@
+## Resonix 1.1
+
+- **Tu música, a un toque:** al tocar «Elegir canción» aparece la lista de las canciones de tu teléfono, con buscador. La primera vez Android te pide permiso para ver tu música y audio. Si prefieres, sigue estando «Buscar en carpetas».
+- **Cancelar en cualquier momento:** ahora puedes cancelar también mientras la app lee la canción, no solo cuando ya está separando.
+- Botón ✕ para quitar la canción elegida.
+
 ## Resonix 1.0.2
 
 - Arreglado: la separación de voz se quedaba en «Guardando…» al final.

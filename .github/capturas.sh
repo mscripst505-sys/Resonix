@@ -25,5 +25,11 @@ done
 sleep 2; foto 4_karaoke_lista
 tocar 'text="Solo pista"' && sleep 3 && foto 5_reproduciendo
 adb shell cmd statusbar expand-notifications; sleep 3; foto 6_notificaciones
-adb shell cmd statusbar collapse
+adb shell cmd statusbar collapse; sleep 1
+tocar 'content-desc="Detener"'
+# Elegir una canción de la música del teléfono, empezar a separar y cancelar
+tocar 'text="Elegir canción"' && sleep 2 && foto 7_tu_musica
+tocar 'text="Prueba Resonix"' && foto 8_elegida
+tocar 'text="Separar voz y pista"'; sleep 1; foto 9_separando
+tocar 'text="Cancelar"'; sleep 3; foto 10_cancelado
 exit 0

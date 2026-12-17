@@ -44,7 +44,7 @@ object Audio {
     }
 
     /** Decodifica cualquier formato que entienda el teléfono (MP3, M4A, Opus, FLAC, WAV…) a PCM estéreo */
-    fun decodificar(ctx: Context, uri: Uri, progreso: (Double) -> Unit = {}): Pcm {
+    fun decodificar(ctx: Context, uri: Uri, cancelado: () -> Boolean = { false }, progreso: (Double) -> Unit = {}): Pcm {
         val ex = MediaExtractor()
         ex.setDataSource(ctx, uri, null)
         try {
@@ -65,6 +65,7 @@ object Audio {
             var finEntrada = false
             var fin = false
             while (!fin) {
+                if (cancelado()) { dec.stop(); dec.release(); throw Separador.Cancelado() }
                 if (!finEntrada) {
                     val i = dec.dequeueInputBuffer(10_000)
                     if (i >= 0) {

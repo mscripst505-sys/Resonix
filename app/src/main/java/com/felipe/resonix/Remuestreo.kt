@@ -11,7 +11,7 @@ object Remuestreo {
     private const val LADO = 24
 
     /** entrada intercalada (izq, der, izq, der…) en estéreo; devuelve también estéreo intercalado */
-    fun estereo(entrada: ShortArray, desde: Int, hacia: Int): ShortArray {
+    fun estereo(entrada: ShortArray, desde: Int, hacia: Int, cancelado: () -> Boolean = { false }): ShortArray {
         if (desde == hacia) return entrada
         val frames = entrada.size / 2
         val salidaFrames = (frames.toLong() * hacia / desde).toInt()
@@ -20,6 +20,7 @@ object Remuestreo {
         // Al bajar la frecuencia, el filtro corta un poco antes para evitar "aliasing"
         val corte = min(1.0, hacia.toDouble() / desde) * 0.95
         for (o in 0 until salidaFrames) {
+            if (o % 44_100 == 0 && cancelado()) throw Separador.Cancelado()
             val t = o * razon
             val c = floor(t).toInt()
             var l = 0.0; var r = 0.0; var suma = 0.0

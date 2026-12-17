@@ -49,15 +49,32 @@
                     android:text="Elegir canción"
                     app:icon="@drawable/ic_abrir" />
 
-                <TextView
-                    android:id="@+id/cancionElegida"
+                <LinearLayout
+                    android:id="@+id/filaElegida"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:textColor="?attr/colorOnSecondaryContainer"
-                    android:textSize="15sp"
-                    android:visibility="gone" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
+                    <TextView
+                        android:id="@+id/cancionElegida"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="?attr/colorOnSecondaryContainer"
+                        android:textSize="15sp" />
+
+                    <ImageButton
+                        android:id="@+id/btnQuitarElegida"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Quitar la canción elegida"
+                        android:src="@drawable/ic_cerrar"
+                        app:tint="?attr/colorOnSecondaryContainer" />
+                </LinearLayout>
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSeparar"
                     android:layout_width="match_parent"

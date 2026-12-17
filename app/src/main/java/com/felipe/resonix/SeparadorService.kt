@@ -66,19 +66,23 @@ class SeparadorService : Service() {
 
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var separador: Separador? = null
+    @Volatile private var cancelado = false
     private var candado: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == CANCELAR) {
+            cancelado = true
             separador?.cancelado = true
+            if (estado.value.trabajando) estado.value = estado.value.copy(etapa = "Cancelando…")
             if (!estado.value.trabajando) parar()
             return START_NOT_STICKY
         }
         val uri = intent?.data
         primerPlano("Preparando…", 0, true)
         if (uri == null || estado.value.trabajando) return START_NOT_STICKY
+        cancelado = false
         candado = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "resonix:separar").apply { acquire(60 * 60 * 1000L) }
         alcance.launch { trabajar(uri) }
@@ -88,25 +92,31 @@ class SeparadorService : Service() {
     private fun trabajar(uri: Uri) {
         val titulo = titulo(this, uri)
         fun avanzar(p: Double, etapa: String) {
+            if (cancelado) return
             estado.value = EstadoSeparacion(true, titulo, p, etapa)
             primerPlano(etapa, (p * 100).toInt(), false)
         }
         val t0 = System.currentTimeMillis()
         val tmpVoz = File(cacheDir, "voz.m4a"); val tmpPista = File(cacheDir, "pista.m4a")
+        var codificadores = emptyList<Audio.CodificadorAac>()
         try {
             avanzar(0.0, "Leyendo la canción…")
-            var pcm = Audio.decodificar(this, uri) { avanzar(it * 0.12, "Leyendo la canción…") }
+            var pcm = Audio.decodificar(this, uri, { cancelado }) { avanzar(it * 0.12, "Leyendo la canción…") }
             if (pcm.frames < Separador.FRECUENCIA) error("La canción es demasiado corta")
             if (pcm.frecuencia != Separador.FRECUENCIA) {
                 avanzar(0.12, "Ajustando el audio…")
-                pcm = Pcm(Remuestreo.estereo(pcm.muestras, pcm.frecuencia, Separador.FRECUENCIA), Separador.FRECUENCIA)
+                pcm = Pcm(Remuestreo.estereo(pcm.muestras, pcm.frecuencia, Separador.FRECUENCIA) { cancelado }, Separador.FRECUENCIA)
             }
             val segundos = pcm.segundos.toInt()
+            if (cancelado) throw Separador.Cancelado()
             val codV = Audio.CodificadorAac(tmpVoz, Separador.FRECUENCIA)
             val codP = Audio.CodificadorAac(tmpPista, Separador.FRECUENCIA)
+            codificadores = listOf(codV, codP)
             val inicio = System.currentTimeMillis()
+            if (cancelado) throw Separador.Cancelado()
             Separador(this).use { s ->
                 separador = s
+                s.cancelado = cancelado
                 s.separar(pcm, { codV.escribir(it) }, { codP.escribir(it) }) { p ->
                     val trans = (System.currentTimeMillis() - inicio) / 1000.0
                     val falta = if (p > 0.02) (trans / p * (1 - p)).toInt() else -1
@@ -116,6 +126,7 @@ class SeparadorService : Service() {
             }
             separador = null
             avanzar(0.96, "Guardando…")
+            codificadores = emptyList()
             codV.terminar(); codP.terminar()
             val uVoz = Biblioteca.publicar(this, tmpVoz, "$titulo - Voz.m4a")
             val uPista = Biblioteca.publicar(this, tmpPista, "$titulo - Pista.m4a")
@@ -125,6 +136,7 @@ class SeparadorService : Service() {
             estado.value = EstadoSeparacion(false, titulo, 1.0, "¡Listo!", terminada = sep)
             avisarFin(titulo, null)
         } catch (e: Separador.Cancelado) {
+            try { codificadores.forEach { it.terminar() } } catch (_: Exception) { }
             estado.value = EstadoSeparacion(false, titulo, 0.0, "Cancelado")
         } catch (e: Audio.Demasiado) {
             estado.value = EstadoSeparacion(false, titulo, 0.0, "", error = "La canción dura más de 20 minutos.")
