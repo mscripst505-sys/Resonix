@@ -2,7 +2,9 @@
 
 Ecualizador y karaoke para Android. Gratis, sin anuncios y sin cuentas.
 
-**Descargar:** [Resonix.apk (última versión)](https://github.com/mscripst505-sys/Resonix/releases/latest/download/Resonix.apk)
+**Página de descarga:** https://mscripst505-sys.github.io/Resonix/
+
+**Descarga directa:** [Resonix.apk (última versión)](https://github.com/mscripst505-sys/Resonix/releases/latest/download/Resonix.apk)
 
 ## Qué hace
 
